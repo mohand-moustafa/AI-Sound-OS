@@ -143,7 +143,7 @@ invented or reported.
 5. Collect real clean and noisy speech recordings with
    `speech.record_test_set`.
 6. Run `speech.evaluate_wer` and review `docs/speech_results.md`.
-7. Test `python main.py --wake-word` with “hey sound”.
+7. Test `python main.py --wake-word` with “Hey Zee”.
 8. Test custom Home-relative paths and the three Vision commands end to end.
 9. Execute the final demo commands and record end-to-end success/failure.
 

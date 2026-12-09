@@ -1,7 +1,7 @@
 """
 speech/wake_word.py  (Owner: Menna Zaki)
 
-Wake word = energy-based voice detection + tiny-Whisper phrase check ("hey sound").
+Wake word = energy-based voice detection + tiny-Whisper phrase check ("hey zee").
 Push-to-talk fallback = push_to_talk().
 ONE continuous microphone stream is used, so no audio is lost between steps.
 """
@@ -22,12 +22,12 @@ os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
 
 logger = logging.getLogger(__name__)
 
-WAKE_PHRASES = ("hey sound", "hi sound", "hey sounds")
+WAKE_PHRASES = ("hey zee", "hi zee", "hey zi")
 MATCH_RATIO = 0.75
 
 
 def is_wake_phrase(text: str, phrases=WAKE_PHRASES, ratio: float = MATCH_RATIO) -> bool:
-    """Fuzzy check; tolerates Whisper mistakes like 'hey sand' or 'Hey, sound!'."""
+    """Fuzzy check; tolerates close Whisper transcriptions of "hey zee"."""
     t = "".join(c for c in text.lower() if c.isalnum() or c == " ").strip()
     if not t:
         return False
@@ -144,7 +144,7 @@ if __name__ == "__main__":
 
     from speech.transcriber import transcribe
     listener = WakeWordListener()
-    print('Say "hey sound", wait for LISTENING, then say your command. Ctrl+C to stop.')
+    print('Say "hey zee", wait for LISTENING, then say your command. Ctrl+C to stop.')
     try:
         while True:
             audio = listener.listen_for_command()

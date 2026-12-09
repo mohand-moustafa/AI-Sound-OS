@@ -61,7 +61,7 @@ flowchart LR
 
 1. `main.py` opens the GUI by default.
 2. The GUI starts hands-free wake-word mode.
-3. `WakeWordListener` listens for “hey sound”.
+3. `WakeWordListener` listens for “hey zee”.
 4. The following utterance is recorded until silence or timeout.
 5. `faster-whisper` converts the audio to English text.
 6. `IntentClassifier.predict()` selects an intent and confidence.
@@ -86,7 +86,7 @@ flowchart LR
 | Extraction | `nlp/extractor.py` | application, name, location, and custom-path extraction |
 | Audio | `speech/audio_capture.py` | microphone capture, calibration, silence detection |
 | Speech | `speech/transcriber.py` | cached faster-whisper transcription |
-| Wake word | `speech/wake_word.py` | “hey sound” detection and command capture |
+| Wake word | `speech/wake_word.py` | “hey zee” detection and command capture |
 | Linux actions | `commands/executor.py` | validated application, file, folder, and system actions |
 | Vision | `vision/screen.py` | capture, OCR, active-window and activity context |
 | Tests | `tests/` | unit, integration, safety, and pipeline regression tests |
@@ -345,9 +345,9 @@ The audio module supports:
 ### Wake word
 
 `WakeWordListener` uses a continuous stream, energy detection, a short phrase
-capture, and the cached tiny Whisper model to test phrases such as “hey sound”,
-“hi sound”, and “hey sounds”. `SequenceMatcher` provides tolerance for close
-transcriptions such as “hey sand”.
+capture, and the cached tiny Whisper model to test phrases such as “hey zee”,
+“hi zee”, and “hey zi”. `SequenceMatcher` provides tolerance for close
+transcriptions such as “hey z”.
 
 The GUI starts wake-word mode automatically. After detecting the wake phrase,
 it records one command, transcribes it, executes it, and returns to waiting.

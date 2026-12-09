@@ -6,7 +6,7 @@ wake-word activation / false-activation rates. Writes docs/speech_results.md.
 
 Audio test set layout (made with Yousef Waleed, see speech/record_test_set.py):
   data/audio_test/transcripts.csv   columns: file,speaker,condition,style,transcript
-  data/audio_test/wake/*.wav        clips that SAY "hey sound ..."  (should activate)
+  data/audio_test/wake/*.wav        clips that SAY "hey zee ..."  (should activate)
   data/audio_test/other/*.wav       unrelated speech               (should NOT activate)
 
 Run:  python -m speech.evaluate_wer --models tiny base small

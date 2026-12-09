@@ -62,9 +62,10 @@ sudo apt install -y tesseract-ocr
 
 The desktop GUI uses Python's built-in Tkinter toolkit, keeps the interface
 responsive while recording/transcribing, and starts hands-free wake-word mode
-automatically. Say "hey sound" followed by a command; the GUI returns to wake
+automatically. Say "Hey Zee" followed by a command; the GUI returns to wake
 word listening after every command. Typed commands, dry-run preview, quick
-commands, and an activity log remain available.
+commands, and an activity log remain available. Press Ctrl+Z to undo edits to
+the current command draft.
 
 ## Folder structure
 
