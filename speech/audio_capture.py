@@ -19,7 +19,12 @@ SAMPLE_RATE = 16000      # Whisper expects 16 kHz
 CHANNELS = 1             # mono
 CHUNK_DURATION = 0.1     # we read the mic in 100 ms pieces
 PRE_CHUNKS = 5           # keep 0.5 s before speech starts
-MIN_THRESHOLD = 0.01
+# Speech-detection tuning (RMS of float32 audio in [-1, 1]).
+# 0.003 ~ -50 dBFS: normal speech on a low-gain laptop mic is usually 0.005-0.03.
+MIN_THRESHOLD = float(os.environ.get("AUDIO_MIN_THRESHOLD", "0.003"))
+MAX_THRESHOLD = float(os.environ.get("AUDIO_MAX_THRESHOLD", "0.03"))
+NOISE_MULTIPLIER = float(os.environ.get("AUDIO_NOISE_MULTIPLIER", "3"))
+END_RATIO = 0.5          # hysteresis: speech "continues" while energy > threshold * END_RATIO
 AUDIO_WAIT_TIMEOUT = float(os.environ.get("AUDIO_WAIT_TIMEOUT", "8"))
 AUDIO_MAX_DURATION = float(os.environ.get("AUDIO_MAX_DURATION", "10"))
 AUDIO_END_SILENCE = float(os.environ.get("AUDIO_END_SILENCE", "0.8"))
@@ -78,11 +83,16 @@ def trim_silence(audio: np.ndarray, threshold: float,
 
 def calibrate_threshold(stream, n_chunks: int = 5,
                         sample_rate: int = SAMPLE_RATE) -> float:
-    """Measure room noise for ~0.5 s and return a speech threshold.
-    Uses the QUIETEST chunk (so early speech does not inflate it) and a cap."""
+    """Measure room noise for ~0.5 s and return the speech-START threshold.
+    Uses the QUIETEST chunk (so early speech does not inflate it), a low floor
+    (so quiet voices are heard) and a cap (so a noisy room can't deafen us)."""
     size = int(CHUNK_DURATION * sample_rate)
     noise = [rms(stream.read(size)[0].flatten()) for _ in range(n_chunks)]
-    return min(0.05, max(MIN_THRESHOLD, float(np.min(noise)) * 3))
+    thr = min(MAX_THRESHOLD,
+              max(MIN_THRESHOLD, float(np.min(noise)) * NOISE_MULTIPLIER))
+    logger.info("Calibrated: noise floor=%.4f -> start threshold=%.4f",
+                float(np.min(noise)), thr)
+    return thr
 
 
 # ---------------------------------------------------------------- core
@@ -108,6 +118,7 @@ def collect_utterance(
     chunk that triggered us), so no audio is lost.
     """
     size = int(CHUNK_DURATION * sample_rate)
+    end_threshold = threshold * END_RATIO      # lower bar to KEEP going than to START
     pre = collections.deque(first_chunks, maxlen=PRE_CHUNKS)
     recorded = []
     started = bool(len(first_chunks)) and rms(first_chunks[-1]) > threshold
@@ -136,7 +147,7 @@ def collect_utterance(
             continue
 
         recorded.append(chunk)
-        if energy < threshold:
+        if energy < end_threshold:
             silence += CHUNK_DURATION
         else:
             silence = 0.0
@@ -147,7 +158,7 @@ def collect_utterance(
     if not started or speech < min_speech:
         return None
     # trim with a LOWER threshold so quiet word starts/ends are kept
-    audio = trim_silence(np.concatenate(recorded), max(0.005, threshold * 0.5),
+    audio = trim_silence(np.concatenate(recorded), max(0.001, end_threshold),
                          sample_rate, keep=0.3)
     return normalize_audio(audio) if audio.size else None
 
@@ -196,8 +207,30 @@ def save_audio(filename: str, audio: np.ndarray, sample_rate: int = SAMPLE_RATE)
     logger.info("Saved audio to %s", filename)
 
 
+def level_meter(seconds: float = 15.0, device: Optional[int] = None) -> None:
+    """Live mic level display. Stay quiet 1 s, then speak normally: the bar shows
+    your real RMS next to the threshold, so you can see what the mic delivers."""
+    with open_stream(device) as stream:
+        thr = calibrate_threshold(stream)
+        print(f"start threshold = {thr:.4f}   (| marks it)   -- speak normally")
+        size = int(CHUNK_DURATION * SAMPLE_RATE)
+        peak = 0.0
+        for _ in range(int(seconds / CHUNK_DURATION)):
+            e = rms(stream.read(size)[0].flatten())
+            peak = max(peak, e)
+            n, t = min(60, int(e / 0.05 * 60)), min(60, int(thr / 0.05 * 60))
+            bar = ["#"] * n + [" "] * (60 - n)
+            bar[min(t, 59)] = "|" if n <= t else bar[min(t, 59)]
+            print(f"\r{e:.4f} [{''.join(bar)}]", end="", flush=True)
+        print(f"\nloudest chunk: {peak:.4f}  ({'OK' if peak > thr else 'TOO QUIET - raise mic gain'})")
+
+
 if __name__ == "__main__":
+    import sys
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    if "--meter" in sys.argv:
+        level_meter()
+        raise SystemExit
     print("Microphones:", list_input_devices())
     print("Speak now...")
     clip = record_until_silence()
