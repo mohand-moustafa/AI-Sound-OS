@@ -2,7 +2,7 @@
 import numpy as np
 
 from speech.audio_capture import (
-    SAMPLE_RATE, calibrate_threshold, collect_utterance,
+    MIN_THRESHOLD, SAMPLE_RATE, calibrate_threshold, collect_utterance,
     normalize_audio, record_until_silence, rms, trim_silence,
 )
 from speech.wake_word import WakeWordListener, is_wake_phrase
@@ -58,7 +58,7 @@ def test_trim_all_silence_is_empty():
 
 
 def test_calibration_has_floor():
-    assert calibrate_threshold(FakeStream(silence(1))) == 0.01
+    assert calibrate_threshold(FakeStream(silence(1))) == MIN_THRESHOLD
 
 
 # ---------------------------------------------------------------- recording
@@ -67,6 +67,21 @@ def test_record_returns_speech():
     audio = record_until_silence(stream_factory=lambda: FakeStream(sig))
     assert audio is not None and 1.3 < len(audio) / SAMPLE_RATE < 2.2
     assert abs(np.max(np.abs(audio)) - 0.9) < 1e-3
+
+
+def test_quiet_speech_is_captured():
+    """Regression: a soft voice (RMS ~0.006) used to be ignored (floor was 0.01)."""
+    sig = np.concatenate([silence(1), tone(1.5, amp=0.008), silence(2.5)])
+    audio = record_until_silence(stream_factory=lambda: FakeStream(sig))
+    assert audio is not None and 1.3 < len(audio) / SAMPLE_RATE < 2.4
+
+
+def test_soft_syllables_do_not_cut_utterance():
+    """Loud word, soft word, loud word with 0.9 s gap-level energy in between."""
+    sig = np.concatenate([silence(1), tone(0.6, amp=0.1), tone(1.2, amp=0.008),
+                          tone(0.6, amp=0.1), silence(2.5)])
+    audio = record_until_silence(stream_factory=lambda: FakeStream(sig))
+    assert audio is not None and len(audio) / SAMPLE_RATE > 2.4
 
 
 def test_record_no_speech_returns_none():
