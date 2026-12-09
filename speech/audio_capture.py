@@ -19,7 +19,7 @@ SAMPLE_RATE = 16000      # Whisper expects 16 kHz
 CHANNELS = 1             # mono
 CHUNK_DURATION = 0.1     # we read the mic in 100 ms pieces
 PRE_CHUNKS = 5           # keep 0.5 s before speech starts
-MIN_THRESHOLD = 0.01
+MIN_THRESHOLD = 0.002
 AUDIO_WAIT_TIMEOUT = float(os.environ.get("AUDIO_WAIT_TIMEOUT", "8"))
 AUDIO_MAX_DURATION = float(os.environ.get("AUDIO_MAX_DURATION", "10"))
 AUDIO_END_SILENCE = float(os.environ.get("AUDIO_END_SILENCE", "0.8"))
@@ -82,7 +82,7 @@ def calibrate_threshold(stream, n_chunks: int = 5,
     Uses the QUIETEST chunk (so early speech does not inflate it) and a cap."""
     size = int(CHUNK_DURATION * sample_rate)
     noise = [rms(stream.read(size)[0].flatten()) for _ in range(n_chunks)]
-    return min(0.05, max(MIN_THRESHOLD, float(np.min(noise)) * 3))
+    return min(0.05, max(MIN_THRESHOLD, float(np.min(noise)) * 2))
 
 
 # ---------------------------------------------------------------- core
@@ -147,7 +147,7 @@ def collect_utterance(
     if not started or speech < min_speech:
         return None
     # trim with a LOWER threshold so quiet word starts/ends are kept
-    audio = trim_silence(np.concatenate(recorded), max(0.005, threshold * 0.5),
+    audio = trim_silence(np.concatenate(recorded), max(MIN_THRESHOLD * 0.5, threshold * 0.5),
                          sample_rate, keep=0.3)
     return normalize_audio(audio) if audio.size else None
 

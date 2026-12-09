@@ -58,12 +58,19 @@ def test_trim_all_silence_is_empty():
 
 
 def test_calibration_has_floor():
-    assert calibrate_threshold(FakeStream(silence(1))) == 0.01
+    assert calibrate_threshold(FakeStream(silence(1))) == 0.002
 
 
 # ---------------------------------------------------------------- recording
 def test_record_returns_speech():
     sig = np.concatenate([silence(1), tone(1.5), silence(2)])
+    audio = record_until_silence(stream_factory=lambda: FakeStream(sig))
+    assert audio is not None and 1.3 < len(audio) / SAMPLE_RATE < 2.2
+    assert abs(np.max(np.abs(audio)) - 0.9) < 1e-3
+
+
+def test_record_returns_quiet_speech():
+    sig = np.concatenate([silence(1), tone(1.5, amp=0.005), silence(2)])
     audio = record_until_silence(stream_factory=lambda: FakeStream(sig))
     assert audio is not None and 1.3 < len(audio) / SAMPLE_RATE < 2.2
     assert abs(np.max(np.abs(audio)) - 0.9) < 1e-3
