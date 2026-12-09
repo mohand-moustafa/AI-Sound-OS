@@ -90,9 +90,10 @@ def test_record_can_be_stopped_by_callback():
 
 # ---------------------------------------------------------------- wake word
 def test_wake_phrase_matching():
-    assert is_wake_phrase("Hey, sound!")
-    assert is_wake_phrase("hey sound open chrome")
-    assert is_wake_phrase("hey sand")
+    assert is_wake_phrase("Hey, Zee!")
+    assert is_wake_phrase("hey zee open chrome")
+    assert is_wake_phrase("hey zi")
+    assert not is_wake_phrase("hey sound")
     assert not is_wake_phrase("open chrome")
     assert not is_wake_phrase("what is the weather")
     assert not is_wake_phrase("")
@@ -105,7 +106,7 @@ def test_listener_ignores_other_speech_then_wakes():
         silence(0.8), tone(1.5),          # the command
         silence(2),
     ])
-    heard = iter(["", "what is the weather", "hey sound"])   # first "" = warm-up call
+    heard = iter(["", "what is the weather", "hey zee"])   # first "" = warm-up call
     statuses = []
     listener = WakeWordListener(lambda a: next(heard), on_status=statuses.append,
                                 stream_factory=lambda: FakeStream(sig))

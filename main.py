@@ -63,7 +63,7 @@ if __name__ == "__main__":
     parser.add_argument("--text", action="store_true", help="type commands instead of speaking")
     parser.add_argument("--dry-run", action="store_true", help="do not execute Linux actions")
     parser.add_argument("--wake-word", action="store_true",
-                        help="wait for 'hey sound' before recording each command")
+                        help="wait for 'hey zee' before recording each command")
     args = parser.parse_args()
     if args.gui or not args.text and not args.voice and not args.wake_word:
         from gui.app import launch

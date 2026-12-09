@@ -33,7 +33,7 @@ Launch the desktop interface:
 python main.py
 ```
 
-The GUI starts hands-free wake-word mode automatically. Say “hey sound”, wait
+The GUI starts hands-free wake-word mode automatically. Say “Hey Zee”, wait
 for the listening status, and then say the command. It returns to waiting for
 the wake word after every command. Typed commands, safe dry-run preview,
 Vision commands, quick command buttons, and a live activity log are also
@@ -63,7 +63,7 @@ For wake-word mode:
 python main.py --wake-word
 ```
 
-Say “hey sound”, wait for the listening status, then say one command. The
+Say “Hey Zee”, wait for the listening status, then say one command. The
 wake-word mode returns to waiting after each command. It requires a working
 microphone, PortAudio-compatible audio input, and the Whisper model download.
 
