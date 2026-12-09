@@ -65,7 +65,8 @@ responsive while recording/transcribing, and starts hands-free wake-word mode
 automatically. Say "Hey Zee" followed by a command; the GUI returns to wake
 word listening after every command. Typed commands, dry-run preview, quick
 commands, and an activity log remain available. Press Ctrl+Z to undo edits to
-the current command draft.
+the current command draft. Zee appears as an animated, clickable robot that
+reacts to listening, thinking, success, and error states.
 
 ## Folder structure
 

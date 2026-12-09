@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import threading
 import tkinter as tk
+import math
 from datetime import datetime
 from tkinter import ttk
 from typing import Optional
@@ -23,6 +24,10 @@ ACCENT_HOVER = "#ff777c"
 SUCCESS = "#55d6a5"
 WARNING = "#f6bd60"
 ERROR = "#ff7179"
+ROBOT_INK = "#101820"
+ROBOT_SHELL = "#2a333d"
+ROBOT_EDGE = "#637382"
+ROBOT_EYE = "#83e4e6"
 
 
 def process_command(text: str, classifier: Optional[IntentClassifier] = None,
@@ -78,9 +83,12 @@ class SoundOSApp(tk.Tk):
         self.command_undo = CommandUndoHistory()
         self._last_command_value = ""
         self._suspend_command_undo = False
+        self.robot_mode = "idle"
+        self.robot_phase = 0.0
         self._setup_styles()
         self._build_ui()
         self._set_status("Ready to listen", SUCCESS)
+        self.after(80, self._animate_robot)
         self.after(350, self._start_wake_mode)
 
     def _setup_styles(self) -> None:
@@ -194,10 +202,12 @@ class SoundOSApp(tk.Tk):
         self.hero_status = tk.Label(hero, text="READY WHEN YOU ARE", bg=PANEL,
                                     fg=ACCENT, font=("Segoe UI", 8, "bold"))
         self.hero_status.grid(row=3, column=0, sticky="w", pady=(15, 0))
-        self.hero_orb = tk.Canvas(hero, width=136, height=136, bg=PANEL,
-                                  highlightthickness=0)
+        self.hero_orb = tk.Canvas(hero, width=260, height=190, bg=PANEL,
+                                  highlightthickness=0, cursor="hand2")
         self.hero_orb.grid(row=0, column=1, rowspan=4, padx=(18, 0))
-        self._draw_hero_orb()
+        self.hero_orb.bind("<Button-1>", lambda _event: self._toggle_listening())
+        self.hero_orb.bind("<Enter>", lambda _event: self.hero_orb.configure(cursor="hand2"))
+        self.hero_orb.bind("<Leave>", lambda _event: self.hero_orb.configure(cursor=""))
 
         command_card = ttk.Frame(workspace, style="Panel.TFrame", padding=20)
         command_card.grid(row=1, column=0, sticky="ew", pady=(0, 14))
@@ -249,16 +259,138 @@ class SoundOSApp(tk.Tk):
         self.log.tag_configure("error", foreground=ERROR)
         self.log.tag_configure("accent", foreground=ACCENT_HOVER)
 
-    def _draw_hero_orb(self) -> None:
+    def _rounded_rect(self, canvas: tk.Canvas, x1: int, y1: int, x2: int,
+                      y2: int, radius: int, **options) -> None:
+        points = (
+            x1 + radius, y1, x2 - radius, y1, x2, y1,
+            x2, y1 + radius, x2, y2 - radius, x2, y2,
+            x2 - radius, y2, x1 + radius, y2, x1, y2,
+            x1, y2 - radius, x1, y1 + radius, x1, y1,
+        )
+        canvas.create_polygon(points, smooth=True, splinesteps=12, **options)
+
+    def _animate_robot(self) -> None:
         canvas = self.hero_orb
-        canvas.create_oval(9, 9, 127, 127, outline="#282329", width=1)
-        canvas.create_oval(19, 19, 117, 117, outline="#3a2729", width=1)
-        canvas.create_oval(30, 30, 106, 106, fill="#29191c", outline="#643236", width=2)
-        canvas.create_oval(38, 38, 98, 98, fill=ACCENT, outline="")
-        for x, height in zip((53, 62, 71, 80, 89), (12, 21, 28, 19, 11)):
-            canvas.create_line(x, 68 - height // 2, x, 68 + height // 2,
-                              fill="#241315", width=3, capstyle="round")
-        canvas.create_oval(72, 13, 78, 19, fill=ACCENT_HOVER, outline="")
+        canvas.delete("all")
+        self.robot_phase += 0.18
+        phase = self.robot_phase
+        mode = self.robot_mode
+        listening = mode == "listening"
+        thinking = mode == "thinking"
+        success = mode == "success"
+        error = mode == "error"
+        pulse = (math.sin(phase * (1.8 if listening else 0.8)) + 1) / 2
+        bob = int(math.sin(phase) * (2 if not thinking else 1))
+        center_x = 157
+        head_y = 77 + bob
+        ring_color = ERROR if error else SUCCESS if success else ACCENT
+
+        canvas.create_oval(center_x - 76 - pulse * 4, 20 - pulse * 4,
+                           center_x + 76 + pulse * 4, 172 + pulse * 4,
+                           outline="#29252a", width=1)
+        canvas.create_oval(center_x - 64 - pulse * 2, 32 - pulse * 2,
+                           center_x + 64 + pulse * 2, 160 + pulse * 2,
+                           outline="#393035", width=1)
+        canvas.create_oval(center_x - 53, 43, center_x + 53, 149,
+                           outline=ring_color if listening else "#4b3034", width=2)
+
+        bubble = {
+            "idle": "Hi! I'm Zee",
+            "listening": "I'm listening",
+            "thinking": "One sec...",
+            "success": "Done!",
+            "error": "Let's retry",
+        }.get(mode, "Hi! I'm Zee")
+        self._rounded_rect(canvas, 4, 23, 105, 61, 11, fill="#202830", outline="#35434d")
+        canvas.create_polygon(87, 57, 98, 66, 97, 55, fill="#202830", outline="#35434d")
+        canvas.create_text(54, 42, text=bubble, fill=TEXT,
+                           font=("Segoe UI", 9, "bold"))
+
+        antenna_y = head_y - 42 - int(pulse * (4 if listening else 2))
+        canvas.create_line(center_x, head_y - 31, center_x, antenna_y,
+                           fill=ROBOT_EDGE, width=3, capstyle="round")
+        canvas.create_oval(center_x - 5, antenna_y - 7, center_x + 5, antenna_y + 3,
+                           fill=ring_color, outline="")
+
+        arm_lift = int(math.sin(phase * 2) * 4) if listening else 0
+        canvas.create_line(center_x - 30, head_y + 37, center_x - 48,
+                           head_y + 51 - arm_lift, center_x - 55,
+                           head_y + 43 - arm_lift, fill=ROBOT_EDGE, width=8,
+                           capstyle="round", joinstyle="round")
+        canvas.create_line(center_x + 30, head_y + 37, center_x + 48,
+                           head_y + 51 + arm_lift, center_x + 55,
+                           head_y + 43 + arm_lift, fill=ROBOT_EDGE, width=8,
+                           capstyle="round", joinstyle="round")
+        canvas.create_oval(center_x - 61, head_y + 37 - arm_lift,
+                           center_x - 49, head_y + 49 - arm_lift,
+                           fill=ACCENT, outline="")
+        canvas.create_oval(center_x + 49, head_y + 37 + arm_lift,
+                           center_x + 61, head_y + 49 + arm_lift,
+                           fill=ACCENT, outline="")
+
+        self._rounded_rect(canvas, center_x - 43, head_y - 35,
+                           center_x + 43, head_y + 38, 18,
+                           fill=ROBOT_SHELL, outline=ROBOT_EDGE, width=2)
+        self._rounded_rect(canvas, center_x - 35, head_y - 27,
+                           center_x + 35, head_y + 20, 13,
+                           fill=ROBOT_INK, outline="#43515e", width=1)
+
+        blink = phase % 20 < 0.45
+        eye_y = head_y - 5
+        if blink:
+            for eye_x in (center_x - 16, center_x + 16):
+                canvas.create_line(eye_x - 5, eye_y, eye_x + 5, eye_y,
+                                  fill=ROBOT_EYE, width=3, capstyle="round")
+        else:
+            eye_glow = ROBOT_EYE if listening or thinking else "#a5edef"
+            for eye_x in (center_x - 16, center_x + 16):
+                canvas.create_oval(eye_x - 7, eye_y - 7, eye_x + 7, eye_y + 7,
+                                   fill=eye_glow, outline="")
+                canvas.create_oval(eye_x - 3, eye_y - 3, eye_x + 1, eye_y + 1,
+                                   fill="#f3ffff", outline="")
+
+        if thinking:
+            for index in range(3):
+                dot_phase = (phase + index * 1.5) % 4
+                dot_y = head_y + 9 - math.sin(dot_phase * math.pi / 2) * 4
+                canvas.create_oval(center_x - 7 + index * 7, dot_y,
+                                   center_x - 3 + index * 7, dot_y + 4,
+                                   fill=ACCENT_HOVER, outline="")
+        elif success:
+            canvas.create_arc(center_x - 11, head_y + 2, center_x + 11, head_y + 15,
+                              start=205, extent=130, style="arc",
+                              outline=SUCCESS, width=2)
+        elif error:
+            canvas.create_line(center_x - 7, head_y + 3, center_x + 7, head_y + 13,
+                              fill=ERROR, width=2)
+            canvas.create_line(center_x + 7, head_y + 3, center_x - 7, head_y + 13,
+                              fill=ERROR, width=2)
+        else:
+            heights = (5, 9, 13, 9, 5) if listening else (3, 5, 7, 5, 3)
+            for index, height in enumerate(heights):
+                if listening:
+                    height = 4 + int((math.sin(phase * 3 + index * 0.9) + 1) * 5)
+                x = center_x - 12 + index * 6
+                canvas.create_line(x, head_y + 10 - height // 2,
+                                   x, head_y + 10 + height // 2,
+                                   fill=ACCENT, width=2, capstyle="round")
+
+        canvas.create_oval(center_x - 4, head_y + 40, center_x + 4, head_y + 48,
+                           fill=ACCENT, outline="")
+        self._rounded_rect(canvas, center_x - 28, head_y + 44,
+                           center_x + 28, head_y + 75, 10,
+                           fill=ROBOT_SHELL, outline=ROBOT_EDGE, width=2)
+        canvas.create_oval(center_x - 7, head_y + 52, center_x + 7, head_y + 66,
+                           fill="#172027", outline="#596a77")
+        canvas.create_oval(center_x - 3, head_y + 56, center_x + 3, head_y + 62,
+                           fill=ring_color, outline="")
+        canvas.create_line(center_x - 13, head_y + 75, center_x - 16,
+                           head_y + 84, fill=ROBOT_EDGE, width=6, capstyle="round")
+        canvas.create_line(center_x + 13, head_y + 75, center_x + 16,
+                           head_y + 84, fill=ROBOT_EDGE, width=6, capstyle="round")
+        canvas.create_text(center_x, 181, text="TAP ZEE TO TOGGLE LISTENING",
+                           fill=MUTED, font=("Segoe UI", 7, "bold"))
+        self.after(80, self._animate_robot)
 
     def _metric_card(self, parent: ttk.Frame, column: int, title: str,
                      value: str) -> ttk.Label:
@@ -296,6 +428,17 @@ class SoundOSApp(tk.Tk):
         self._suspend_command_undo = False
 
     def _set_status(self, message: str, color: str) -> None:
+        normalized = message.lower()
+        if "error" in normalized or "attention" in normalized or "unavailable" in normalized:
+            self.robot_mode = "error"
+        elif "completed" in normalized or normalized == "transcribed":
+            self.robot_mode = "success"
+        elif "processing" in normalized or "loading" in normalized or "detected" in normalized:
+            self.robot_mode = "thinking"
+        elif "listen" in normalized or "wake word" in normalized or "hey zee" in normalized:
+            self.robot_mode = "listening"
+        else:
+            self.robot_mode = "idle"
         self.status_label.configure(text=message)
         self.hero_status.configure(text=message.upper())
         self.status_dot.delete("all")
