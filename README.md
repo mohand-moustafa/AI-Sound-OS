@@ -60,13 +60,14 @@ Install the Ubuntu Vision tools with:
 sudo apt install -y tesseract-ocr
 ```
 
-The desktop GUI uses Python's built-in Tkinter toolkit, keeps the interface
-responsive while recording/transcribing, and starts hands-free wake-word mode
+The desktop GUI uses CustomTkinter for a modern dark interface and stays
+responsive while recording/transcribing. It starts hands-free wake-word mode
 automatically. Say "Hey Zee" followed by a command; the GUI returns to wake
-word listening after every command. Typed commands, dry-run preview, quick
-commands, and an activity log remain available. Press Ctrl+Z to undo edits to
-the current command draft. Zee appears as an animated, clickable robot that
-reacts to listening, thinking, success, and error states.
+word listening after every command. Type a command, use a quick starter, or
+click Zee to toggle listening. Ctrl+Enter runs a command, Ctrl+L focuses the
+command box, and Ctrl+Z undoes draft edits. The animated robot reacts to
+listening, thinking, success, and error states; recent commands can be reused
+from the activity panel.
 
 ## Folder structure
 
