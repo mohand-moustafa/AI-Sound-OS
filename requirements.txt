@@ -8,5 +8,6 @@ sounddevice
 soundfile
 mss
 Pillow
+customtkinter
 pytesseract
 pytest
